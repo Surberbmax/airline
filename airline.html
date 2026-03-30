@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRACKING YOUR LOAD | Global Logistics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .progress-fill { transition: width 1s linear; }
+        .fade-in { animation: fadeIn 0.6s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .delivered-glow { animation: glow 2s infinite; }
+        @keyframes glow { 0%, 100% { box-shadow: 0 0 5px #22c55e; } 50% { box-shadow: 0 0 20px #22c55e; } }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-900">
+
+    <header class="bg-blue-900 text-white shadow-lg sticky top-0 z-50">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold tracking-tight uppercase">TRACKING YOUR LOAD</h1>
+            <div class="space-x-6 text-sm font-bold uppercase">
+                <a href="#track" class="hover:text-blue-300">Track</a>
+                <a href="#contact" class="hover:text-blue-300">Support</a>
+            </div>
+        </nav>
+    </header>
+
+    <section id="track" class="py-16">
+        <div class="container mx-auto px-6 max-w-4xl">
+            <div class="bg-white rounded-3xl shadow-2xl p-8 md:p-12 border border-slate-100">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl font-black text-blue-900 uppercase">Global Cargo Tracking</h2>
+                    <p class="text-slate-500 mt-2">Format: <span class="font-mono text-blue-600 font-bold">FLIGHT [COUNTRY] LOAD</span></p>
+                </div>
+                
+                <div class="flex flex-col md:flex-row gap-4 mb-8">
+                    <input type="text" id="flightCode" placeholder="e.g. FLIGHT UNITED STATES LOAD" class="flex-1 p-5 border-2 border-slate-200 rounded-2xl focus:border-blue-500 outline-none uppercase font-mono text-xl transition shadow-inner">
+                    <button onclick="validateAndTrack()" class="bg-blue-600 text-white px-10 py-5 rounded-2xl font-bold hover:bg-blue-700 transition shadow-lg">Track Load</button>
+                </div>
+
+                <div class="mb-8 p-4 bg-amber-50 border-l-4 border-amber-400 text-amber-800 text-sm font-medium">
+                    ⚠️ <strong>IMPORTANT:</strong> Do not close this page or reload it until the countdown has ended to ensure your tracking session remains active.
+                </div>
+
+                <div id="results" class="hidden fade-in space-y-8">
+                    <div id="statusCard" class="grid md:grid-cols-2 gap-8 p-6 bg-slate-50 rounded-3xl border border-slate-200">
+                        <div class="space-y-6">
+                            <div>
+                                <label class="text-xs font-bold text-blue-500 uppercase tracking-widest">Origin: United Kingdom</label>
+                                <p id="routeDisplay" class="text-2xl font-black text-slate-800 tracking-tight mt-1"></p>
+                            </div>
+                            
+                            <div id="timerContainer" class="bg-blue-900 text-white p-6 rounded-2xl shadow-xl transition-all duration-500">
+                                <label id="timerLabel" class="text-xs font-bold text-blue-300 uppercase">Estimated Arrival In:</label>
+                                <div id="countdown" class="text-3xl font-mono font-bold mt-2 tracking-widest">00d : 20h : 00m : 00s</div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col justify-center">
+                            <label class="text-xs font-bold text-slate-400 uppercase mb-4 text-center">Transit Progress</label>
+                            <div class="w-full bg-slate-200 h-4 rounded-full overflow-hidden border border-slate-300">
+                                <div id="progressBar" class="bg-blue-600 h-full progress-fill" style="width: 10%;"></div>
+                            </div>
+                            <p id="percentText" class="text-center text-[10px] font-bold text-slate-500 mt-2 uppercase">Syncing with Cargo Hub...</p>
+                        </div>
+                    </div>
+
+                    <div id="deliveryMessage" class="hidden fade-in">
+                        <div class="p-8 bg-green-50 border-2 border-green-200 rounded-3xl text-center shadow-lg delivered-glow">
+                            <span class="text-5xl">✅</span>
+                            <h3 class="text-2xl font-black text-green-800 mt-4 uppercase">Delivery Confirmed</h3>
+                            <p id="finalText" class="text-green-700 mt-4 font-medium text-lg leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer id="contact" class="bg-slate-900 py-10 text-white text-center">
+        <a href="https://wa.me/440000000000" class="text-green-400 font-bold hover:underline">WhatsApp Support</a>
+    </footer>
+
+    <script>
+        const validCountries = ["AFGHANISTAN", "ALBANIA", "ALGERIA", "ANDORRA", "ANGOLA", "ANTIGUA AND BARBUDA", "ARGENTINA", "ARMENIA", "AUSTRALIA", "AUSTRIA", "AZERBAIJAN", "BAHAMAS", "BAHRAIN", "BANGLADESH", "BARBADOS", "BELARUS", "BELGIUM", "BELIZE", "BENIN", "BHUTAN", "BOLIVIA", "BOSNIA AND HERZEGOVINA", "BOTSWANA", "BRAZIL", "BRUNEI", "BULGARIA", "BURKINA FASO", "BURUNDI", "CABO VERDE", "CAMBODIA", "CAMEROON", "CANADA", "CENTRAL AFRICAN REPUBLIC", "CHAD", "CHILE", "CHINA", "COLOMBIA", "COMOROS", "CONGO", "COSTA RICA", "CROATIA", "CUBA", "CYPRUS", "CZECHIA", "DENMARK", "DJIBOUTI", "DOMINICA", "DOMINICAN REPUBLIC", "ECUADOR", "EGYPT", "EL SALVADOR", "EQUATORIAL GUINEA", "ERITREA", "ESTONIA", "ESWATINI", "ETHIOPIA", "FIJI", "FINLAND", "FRANCE", "GABON", "GAMBIA", "GEORGIA", "GERMANY", "GHANA", "GREECE", "GRENADA", "GUATEMALA", "GUINEA", "GUYANA", "HAITI", "HONDURAS", "HUNGARY", "ICELAND", "INDIA", "INDONESIA", "IRAN", "IRAQ", "IRELAND", "ISRAEL", "ITALY", "JAMAICA", "JAPAN", "JORDAN", "KAZAKHSTAN", "KENYA", "KIRIBATI", "KOREA", "KUWAIT", "KYRGYZSTAN", "LAOS", "LATVIA", "LEBANON", "LESOTHO", "LIBERIA", "LIBYA", "LIECHTENSTEIN", "LITHUANIA", "LUXEMBOURG", "MADAGASCAR", "MALAWI", "MALAYSIA", "MALDIVES", "MALI", "MALTA", "MARSHALL ISLANDS", "MAURITANIA", "MAURITIUS", "MEXICO", "MICRONESIA", "MOLDOVA", "MONACO", "MONGOLIA", "MONTENEGRO", "MOROCCO", "MOZAMBIQUE", "MYANMAR", "NAMIBIA", "NAURU", "NEPAL", "NETHERLANDS", "NEW ZEALAND", "NICARAGUA", "NIGER", "NIGERIA", "NORTH MACEDONIA", "NORWAY", "OMAN", "PAKISTAN", "PALAU", "PANAMA", "PAPUA NEW GUINEA", "PARAGUAY", "PERU", "PHILIPPINES", "POLAND", "PORTUGAL", "QATAR", "ROMANIA", "RUSSIA", "RWANDA", "SAINT KITTS AND NEVIS", "SAINT LUCIA", "SAMOA", "SAN MARINO", "SAUDI ARABIA", "SENEGAL", "SERBIA", "SEYCHELLES", "SIERRA LEONE", "SINGAPORE", "SLOVAKIA", "SLOVENIA", "SOLOMON ISLANDS", "SOMALIA", "SOUTH AFRICA", "SPAIN", "SRI LANKA", "SUDAN", "SURINAME", "SWEDEN", "SWITZERLAND", "SYRIA", "TAIWAN", "TAJIKISTAN", "TANZANIA", "THAILAND", "TIMOR-LESTE", "TOGO", "TONGA", "TRINIDAD AND TOBAGO", "TUNISIA", "TURKEY", "TURKMENISTAN", "TUVALU", "UGANDA", "UKRAINE", "UNITED ARAB EMIRATES", "UNITED KINGDOM", "UNITED STATES", "URUGUAY", "UZBEKISTAN", "VANUATU", "VATICAN CITY", "VENEZUELA", "VIETNAM", "YEMEN", "ZAMBIA", "ZIMBABWE"];
+
+        let timerInterval;
+        let currentCountry = "";
+
+        function validateAndTrack() {
+            let input = document.getElementById('flightCode').value.toUpperCase().trim();
+            let cleanedInput = input.replace(/\s+/g, '');
+
+            if (cleanedInput.startsWith("FLIGHT") && cleanedInput.endsWith("LOAD")) {
+                let countryPart = cleanedInput.replace("FLIGHT", "").replace("LOAD", "");
+                let foundCountry = validCountries.find(c => c.replace(/\s+/g, '') === countryPart);
+
+                if (foundCountry) {
+                    currentCountry = foundCountry;
+                    startTracking(foundCountry);
+                } else {
+                    alert("⚠️ Incorrect Country Name! This country is not on our current world map delivery routes.");
+                }
+            } else {
+                alert("⚠️ Invalid Format! Please enter the code as: FLIGHT [COUNTRY] LOAD");
+            }
+        }
+
+        function startTracking(country) {
+            clearInterval(timerInterval);
+            const results = document.getElementById('results');
+            document.getElementById('routeDisplay').innerHTML = `To: ${country} ✈️`;
+            document.getElementById('deliveryMessage').classList.add('hidden');
+            results.classList.remove('hidden');
+
+            // 20 Hours in seconds
+            let twentyHoursInSeconds = 20 * 60 * 60;
+            runCountdown(twentyHoursInSeconds);
+            results.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function runCountdown(totalSeconds) {
+            let duration = totalSeconds;
+            const display = document.getElementById('countdown');
+            const bar = document.getElementById('progressBar');
+            const percentText = document.getElementById('percentText');
+
+            timerInterval = setInterval(() => {
+                let d = Math.floor(duration / (24 * 3600));
+                let h = Math.floor((duration % (24 * 3600)) / 3600);
+                let m = Math.floor((duration % 3600) / 60);
+                let s = duration % 60;
+
+                display.innerHTML = `${d}d : ${h < 10 ? '0'+h : h}h : ${m < 10 ? '0'+m : m}m : ${s < 10 ? '0'+s : s}s`;
+                
+                let progress = 15 + (((totalSeconds - duration) / totalSeconds) * 85);
+                bar.style.width = progress + "%";
+                percentText.innerText = `Shipment ${Math.floor(progress)}% in Transit`;
+
+                if (--duration < 0) {
+                    clearInterval(timerInterval);
+                    finishDelivery();
+                }
+            }, 1000);
+        }
+
+        function finishDelivery() {
+            document.getElementById('timerContainer').className = "bg-green-600 text-white p-6 rounded-2xl shadow-xl";
+            document.getElementById('timerLabel').innerText = "Final Status:";
+            document.getElementById('countdown').innerText = "ARRIVED";
+            document.getElementById('progressBar').style.width = "100%";
+            document.getElementById('percentText').innerText = "Landed Successfully";
+            
+            // Set your custom prompt message
+            document.getElementById('finalText').innerText = `Your package has successfully arrived at ${currentCountry}. You will be contacted as soon as possible on how to get your package. Thanks for using TRACKING YOUR LOAD service.`;
+            
+            document.getElementById('deliveryMessage').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
